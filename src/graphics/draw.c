@@ -27,6 +27,28 @@ void graphics_draw_pixel(texture_t* destination, int x, int y, color_t color) {
     graphics_texture_pixel_set(destination, x, y, color);
 }
 
+void graphics_draw_dither_pixel(texture_t* destination, int x, int y, float shade) {
+    // Don't draw if outside clipping rectangle
+    if (x < clip_rect.x || x >= clip_rect.x + clip_rect.width) return;
+    if (y < clip_rect.y || y >= clip_rect.y + clip_rect.height) return;
+
+    float dither_table[] = {
+        0, 8, 2, 10,
+        12, 4, 14, 6,
+        3, 11, 1, 9,
+        15, 7, 13, 5
+    };
+    float f = dither_table[y % 4 * 4 + x % 4] / 16.0f;
+    float brightness = remap(floorf(shade), ceilf(shade), 0, 1.0f, shade);
+
+    color_t color = brightness > 1 - f ? shade : shade - 1;
+
+    // Don't draw if transparent
+    if (color == transparent_color) return;
+
+    graphics_texture_pixel_set(destination, x, y, color);
+}
+
 static void pattern_pixel_set(texture_t* destination, int x, int y, texture_t* pattern, int offset_x, int offset_y) {
     if (!pattern) return;
 
@@ -515,6 +537,51 @@ void graphics_draw_filled_triangle(texture_t* destination, int x0, int y0, int x
     mfloat_t vertex2[VEC2_SIZE] = {x2, y2};
 
     // Find triangle
+    int x_min = fminf(fminf(vertex0[0], vertex2[0]), vertex1[0]);
+    int y_min = fminf(fminf(vertex0[1], vertex2[1]), vertex1[1]);
+    int x_max = fmaxf(fmaxf(vertex0[0], vertex2[0]), vertex1[0]);
+    int y_max = fmaxf(fmaxf(vertex0[1], vertex2[1]), vertex1[1]);
+
+    float delta_w0_col = vertex2[1] - vertex1[1];
+    float delta_w1_col = vertex1[1] - vertex0[1];
+    float delta_w2_col = vertex0[1] - vertex2[1];
+    float delta_w0_row = vertex1[0] - vertex2[0];
+    float delta_w1_row = vertex0[0] - vertex1[0];
+    float delta_w2_row = vertex2[0] - vertex0[0];
+
+    mfloat_t p[2] = { x_min + 0.5f, y_min + 0.5f };
+    float w0_row = edge_function(vertex2, vertex1, p);
+    float w1_row = edge_function(vertex1, vertex0, p);
+    float w2_row = edge_function(vertex0, vertex2, p);
+
+    for (int y = y_min; y <= y_max; y++) {
+        float w0 = w0_row;
+        float w1 = w1_row;
+        float w2 = w2_row;
+
+        for (int x = x_min; x <= x_max; x++) {
+            // Check if inside the triangle
+            if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
+                graphics_draw_pixel(destination, x, y, color);
+            }
+
+            w0 += delta_w0_col;
+            w1 += delta_w1_col;
+            w2 += delta_w2_col;
+        }
+
+        w0_row += delta_w0_row;
+        w1_row += delta_w1_row;
+        w2_row += delta_w2_row;
+    }
+}
+
+void graphics_draw_filled_dither_triangle(texture_t* destination, int x0, int y0, int x1, int y1, int x2, int y2, float shade) {
+    mfloat_t vertex0[VEC2_SIZE] = {x0, y0};
+    mfloat_t vertex1[VEC2_SIZE] = {x1, y1};
+    mfloat_t vertex2[VEC2_SIZE] = {x2, y2};
+
+    // Find triangle
     int x_min = fminf(fminf(vertex0[0], vertex1[0]), vertex2[0]);
     int y_min = fminf(fminf(vertex0[1], vertex1[1]), vertex2[1]);
     int x_max = fmaxf(fmaxf(vertex0[0], vertex1[0]), vertex2[0]);
@@ -540,7 +607,7 @@ void graphics_draw_filled_triangle(texture_t* destination, int x0, int y0, int x
         for (int x = x_min; x <= x_max; x++) {
             // Check if inside the triangle
             if (w0 >= 0 && w1 >= 0 && w2 >= 0) {
-                graphics_draw_pixel(destination, x, y, color);
+                graphics_draw_dither_pixel(destination, x, y, shade);
             }
 
             w0 += delta_w0_col;
@@ -560,22 +627,22 @@ void graphics_draw_filled_pattern_triangle(texture_t* destination, int x0, int y
     mfloat_t vertex2[VEC2_SIZE] = {x2, y2};
 
     // Find triangle
-    int x_min = fminf(fminf(vertex0[0], vertex1[0]), vertex2[0]);
-    int y_min = fminf(fminf(vertex0[1], vertex1[1]), vertex2[1]);
-    int x_max = fmaxf(fmaxf(vertex0[0], vertex1[0]), vertex2[0]);
-    int y_max = fmaxf(fmaxf(vertex0[1], vertex1[1]), vertex2[1]);
+    int x_min = fminf(fminf(vertex0[0], vertex2[0]), vertex1[0]);
+    int y_min = fminf(fminf(vertex0[1], vertex2[1]), vertex1[1]);
+    int x_max = fmaxf(fmaxf(vertex0[0], vertex2[0]), vertex1[0]);
+    int y_max = fmaxf(fmaxf(vertex0[1], vertex2[1]), vertex1[1]);
 
-    float delta_w0_col = vertex1[1] - vertex2[1];
-    float delta_w1_col = vertex2[1] - vertex0[1];
-    float delta_w2_col = vertex0[1] - vertex1[1];
-    float delta_w0_row = vertex2[0] - vertex1[0];
-    float delta_w1_row = vertex0[0] - vertex2[0];
-    float delta_w2_row = vertex1[0] - vertex0[0];
+    float delta_w0_col = vertex2[1] - vertex1[1];
+    float delta_w1_col = vertex1[1] - vertex0[1];
+    float delta_w2_col = vertex0[1] - vertex2[1];
+    float delta_w0_row = vertex1[0] - vertex2[0];
+    float delta_w1_row = vertex0[0] - vertex1[0];
+    float delta_w2_row = vertex2[0] - vertex0[0];
 
     mfloat_t p[2] = { x_min + 0.5f, y_min + 0.5f };
-    float w0_row = edge_function(vertex1, vertex2, p);
-    float w1_row = edge_function(vertex2, vertex0, p);
-    float w2_row = edge_function(vertex0, vertex1, p);
+    float w0_row = edge_function(vertex2, vertex1, p);
+    float w1_row = edge_function(vertex1, vertex0, p);
+    float w2_row = edge_function(vertex0, vertex2, p);
 
     for (int y = y_min; y <= y_max; y++) {
         float w0 = w0_row;
@@ -608,25 +675,25 @@ void graphics_draw_textured_triangle(texture_t* destination, int x0, int y0, flo
     mfloat_t uv2[VEC2_SIZE] = {u2, v2};
 
     // Find triangle
-    int x_min = fminf(fminf(vertex0[0], vertex1[0]), vertex2[0]);
-    int y_min = fminf(fminf(vertex0[1], vertex1[1]), vertex2[1]);
-    int x_max = fmaxf(fmaxf(vertex0[0], vertex1[0]), vertex2[0]);
-    int y_max = fmaxf(fmaxf(vertex0[1], vertex1[1]), vertex2[1]);
+    int x_min = fminf(fminf(vertex0[0], vertex2[0]), vertex1[0]);
+    int y_min = fminf(fminf(vertex0[1], vertex2[1]), vertex1[1]);
+    int x_max = fmaxf(fmaxf(vertex0[0], vertex2[0]), vertex1[0]);
+    int y_max = fmaxf(fmaxf(vertex0[1], vertex2[1]), vertex1[1]);
 
-    float delta_w0_col = vertex1[1] - vertex2[1];
-    float delta_w1_col = vertex2[1] - vertex0[1];
-    float delta_w2_col = vertex0[1] - vertex1[1];
-    float delta_w0_row = vertex2[0] - vertex1[0];
-    float delta_w1_row = vertex0[0] - vertex2[0];
-    float delta_w2_row = vertex1[0] - vertex0[0];
+    float delta_w0_col = vertex2[1] - vertex1[1];
+    float delta_w1_col = vertex1[1] - vertex0[1];
+    float delta_w2_col = vertex0[1] - vertex2[1];
+    float delta_w0_row = vertex1[0] - vertex2[0];
+    float delta_w1_row = vertex0[0] - vertex1[0];
+    float delta_w2_row = vertex2[0] - vertex0[0];
 
-    float area = edge_function(vertex1, vertex2, vertex0);
+    float area = edge_function(vertex0, vertex2, vertex1);
     float inverse_area = 1.0f / area;
 
     mfloat_t p[2] = { x_min + 0.5f, y_min + 0.5f };
-    float w0_row = edge_function(vertex1, vertex2, p);
-    float w1_row = edge_function(vertex2, vertex0, p);
-    float w2_row = edge_function(vertex0, vertex1, p);
+    float w0_row = edge_function(vertex2, vertex1, p);
+    float w1_row = edge_function(vertex1, vertex0, p);
+    float w2_row = edge_function(vertex0, vertex2, p);
 
     for (int y = y_min; y <= y_max; y++) {
         float w0 = w0_row;
@@ -642,8 +709,8 @@ void graphics_draw_textured_triangle(texture_t* destination, int x0, int y0, flo
                 float gamma = w2 * inverse_area;
 
                 // Calculate st coords
-                int s = (uv0[0] * alpha + uv1[0] * beta + uv2[0] * gamma) * graphics_texture_width_get(texture_map);
-                int t = (uv0[1] * alpha + uv1[1] * beta + uv2[1] * gamma) * graphics_texture_height_get(texture_map);
+                int s = (uv0[0] * alpha + uv2[0] * beta + uv1[0] * gamma) * graphics_texture_width_get(texture_map);
+                int t = (uv0[1] * alpha + uv2[1] * beta + uv1[1] * gamma) * graphics_texture_height_get(texture_map);
 
                 color_t c = graphics_texture_pixel_get(texture_map, s, t);
 

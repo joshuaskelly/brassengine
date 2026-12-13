@@ -245,6 +245,8 @@ void graphics_draw_pattern_triangle(texture_t* destination, int x0, int y0, int 
  */
 void graphics_draw_filled_triangle(texture_t* destination, int x0, int y0, int x1, int y1, int x2, int y2, color_t color);
 
+void graphics_draw_filled_dither_triangle(texture_t* destination, int x0, int y0, int x1, int y1, int x2, int y2, float shade);
+
 /**
  * Draw filled triangle with given pattern.
  *

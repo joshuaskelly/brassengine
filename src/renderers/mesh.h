@@ -10,11 +10,13 @@
 typedef struct {
     uint32_t triangle_count;
     uint32_t vertex_count;
+    uint32_t uv_count;
     uint32_t* indices;
     mfloat_t* vertices;
     mfloat_t* normals;
     color_t* colors;
-    // uvs?
+    mfloat_t* uvs;
+    texture_t* texture;
 } mesh_mesh_t;
 
 mesh_mesh_t* mesh_mesh_new(void);

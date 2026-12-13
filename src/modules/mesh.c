@@ -83,6 +83,15 @@ static int modules_mesh_mesh_meta_index(lua_State* L) {
             lua_settable(L, -3);
         }
     }
+    else if (strcmp(key, "uvs") == 0) {
+        lua_newtable(L);
+
+        for (int i = 0; i < mesh->uv_count; i++) {
+            lua_pushinteger(L, i + 1);
+            lua_pushnumber(L, mesh->uvs[i]);
+            lua_settable(L, -3);
+        }
+    }
     else if (strcmp(key, "normals") == 0) {
         lua_newtable(L);
 
@@ -99,6 +108,14 @@ static int modules_mesh_mesh_meta_index(lua_State* L) {
             lua_pushinteger(L, i + 1);
             lua_pushnumber(L, mesh->colors[i]);
             lua_settable(L, -3);
+        }
+    }
+    else if (strcmp(key, "texture") == 0) {
+        if (mesh->texture) {
+            lua_pushtexture(L, mesh->texture);
+        }
+        else {
+            lua_pushnil(L);
         }
     }
     else {
@@ -136,7 +153,7 @@ static int modules_mesh_mesh_meta_newindex(lua_State* L) {
             lua_pushinteger(L, index);
             lua_gettable(L, 3);
 
-            mesh->indices[i] = (uint32_t)luaL_checknumber(L, -1) - 1;
+            mesh->indices[i] = (uint32_t)luaL_checknumber(L, -1);
 
             lua_pop(L, 1);
         }
@@ -157,6 +174,25 @@ static int modules_mesh_mesh_meta_newindex(lua_State* L) {
             lua_gettable(L, 3);
 
             mesh->vertices[i] = (mfloat_t)luaL_checknumber(L, -1);
+
+            lua_pop(L, 1);
+        }
+
+        lua_settop(L, 0);
+    }
+    else if (strcmp(key, "uvs") == 0) {
+        size_t table_size = lua_rawlen(L, 3);
+
+        free(mesh->uvs);
+        mesh->uvs = (mfloat_t*)malloc(table_size * sizeof(mfloat_t));
+        mesh->uv_count = table_size;
+
+        for (int i = 0; i < table_size; i++) {
+            int index = i + 1;
+            lua_pushinteger(L, index);
+            lua_gettable(L, 3);
+
+            mesh->uvs[i] = (mfloat_t)luaL_checknumber(L, -1);
 
             lua_pop(L, 1);
         }
@@ -211,6 +247,26 @@ static int modules_mesh_mesh_meta_newindex(lua_State* L) {
 
         lua_settop(L, 0);
     }
+    else if(strcmp(key, "texture") == 0) {
+        if (lua_isnil(L, 3)) {
+            if (mesh->texture) {
+                graphics_texture_free(mesh->texture);
+            }
+            mesh->texture = NULL;
+            return 0;
+        }
+
+        texture_t* texture = luaL_checktexture(L, 3);
+        if (!texture) {
+            luaL_error(L, "must be texture");
+        }
+
+        if (mesh->texture) {
+            graphics_texture_free(mesh->texture);
+        }
+
+        mesh->texture = graphics_texture_copy(texture);
+    }
     else {
         luaL_error(L, "attempt to index a mesh value");
     }
@@ -231,6 +287,8 @@ static const struct luaL_Reg modules_mesh_mesh_meta_functions[] = {
     {"__gc", modules_mesh_mesh_free},
     {"indices", autocomplete_stub},
     {"vertices", autocomplete_stub},
+    {"uvs", autocomplete_stub},
+    {"texture", autocomplete_stub},
     {NULL, NULL}
 };
 
