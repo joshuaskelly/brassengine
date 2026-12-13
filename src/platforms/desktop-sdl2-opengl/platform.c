@@ -30,7 +30,7 @@
 #define FRAME_TIME_LENGTH (1000 / FPS)
 
 static SDL_Window* window = NULL;
-static uint32_t* pixels = NULL;
+static uint32_t* render_buffer_pixels = NULL;
 static int ticks_last_frame;
 static SDL_Rect display_rect;
 
@@ -57,7 +57,6 @@ static void sdl_init(void);
 static void sdl_destroy(void);
 static void sdl_handle_events(void);
 static void sdl_fix_frame_rate(void);
-static void sdl_pixels_resize(int width, int height);
 
 static void mixer_init(void);
 static void mixer_destroy(void);
@@ -65,6 +64,8 @@ static void mixer_destroy(void);
 static void opengl_init(int width, int height);
 static void opengl_destroy(void);
 static void opengl_load_shader_program(void);
+
+static void render_buffer_pixels_resize(int width, int height);
 
 static void log_platform_info(void);
 
@@ -100,7 +101,7 @@ void platform_reload(void) {
     Mix_HaltChannel(-1);
     Mix_Volume(-1, MIX_MAX_VOLUME);
 
-    sdl_pixels_resize(config->resolution.width, config->resolution.height);
+    render_buffer_pixels_resize(config->resolution.width, config->resolution.height);
     opengl_init(config->resolution.width, config->resolution.height);
 }
 
@@ -115,7 +116,7 @@ void platform_draw(void) {
 
     // Convert core render buffer from indexed to rgba pixels
     for (int i = 0; i < render_texture->width * render_texture->height; i++) {
-        pixels[i] = palette[render_texture->pixels[i]];
+        render_buffer_pixels[i] = palette[render_texture->pixels[i]];
     }
 
     // Maintain aspect ratio and center in window
@@ -164,7 +165,7 @@ void platform_draw(void) {
         render_texture->height, // height
         GL_RGBA,                // format
         GL_UNSIGNED_BYTE,       // type,
-        pixels
+        render_buffer_pixels
     );
 
     glBindTexture(GL_TEXTURE_2D, texture);
@@ -198,7 +199,7 @@ bool platform_handle_event(event_t* event) {
         int height = event->graphics_resolution_change.height;
 
         opengl_destroy();
-        sdl_pixels_resize(width, height);
+        render_buffer_pixels_resize(width, height);
         opengl_init(width, height);
 
         return true;
@@ -394,14 +395,14 @@ static void sdl_init(void) {
         log_fatal("Error creating OpenGL context\n%s", SDL_GetError());
     }
 
-    sdl_pixels_resize(width, height);
+    render_buffer_pixels_resize(width, height);
 
     // Hide cursor by default
     SDL_ShowCursor(SDL_DISABLE);
 }
 
 static void sdl_destroy(void) {
-    free(pixels);
+    free(render_buffer_pixels);
     SDL_DestroyWindow(window);
     SDL_Quit();
 }
@@ -526,20 +527,15 @@ static void sdl_fix_frame_rate(void) {
     ticks_last_frame = SDL_GetTicks();
 }
 
-static void sdl_pixels_resize(int width, int height) {
-    if (sizeof(pixels) == width * height * sizeof(uint32_t)) return;
+static void render_buffer_pixels_resize(int width, int height) {
+    size_t size = width * height * sizeof(uint32_t);
+    render_buffer_pixels = realloc(render_buffer_pixels, size);
 
-    // Free if not NULL
-    if (pixels) {
-        free(pixels);
-        pixels = NULL;
-    }
-
-    pixels = calloc(width * height, sizeof(uint32_t));
-
-    if (!pixels) {
+    if (!render_buffer_pixels) {
         log_fatal("Error creating frame buffer.");
     }
+
+    memset(render_buffer_pixels, 0, size);
 }
 
 static void mixer_init(void) {
@@ -589,7 +585,7 @@ static void opengl_init(int width, int height) {
     // Create texture
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, render_buffer_pixels);
 
     // Set texture paramters
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

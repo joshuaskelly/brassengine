@@ -27,8 +27,8 @@
 
 static SDL_Window* window = NULL;
 static SDL_Renderer* renderer = NULL;
-static SDL_Texture* render_buffer_texture = NULL;
-static uint32_t* pixels = NULL;
+static SDL_Texture* render_buffer = NULL;
+static uint32_t* render_buffer_pixels = NULL;
 static int ticks_last_frame;
 static SDL_FRect display_rect;
 
@@ -36,12 +36,13 @@ static void sdl_init(void);
 static void sdl_destroy(void);
 static void sdl_handle_events(void);
 static void sdl_fix_frame_rate(void);
-static void sdl_pixels_resize(int width, int height);
 
 void sound_init(void);
 void sound_reload(void);
 void sound_destroy(void);
 void sound_get_version(char* s);
+
+static void render_buffer_create(int width, int height);
 
 static void log_platform_info(void);
 
@@ -78,7 +79,7 @@ void platform_draw(void) {
 
     // Convert core render buffer from indexed to rgba pixels
     for (int i = 0; i < render_texture->width * render_texture->height; i++) {
-        pixels[i] = palette[render_texture->pixels[i]];
+        render_buffer_pixels[i] = palette[render_texture->pixels[i]];
     }
 
     // Maintain aspect ratio and center in window
@@ -108,9 +109,9 @@ void platform_draw(void) {
     display_rect.y = (window_height - display_rect.h) / 2;
 
     SDL_UpdateTexture(
-        render_buffer_texture,
+        render_buffer,
         NULL,
-        pixels,
+        render_buffer_pixels,
         render_texture->width * sizeof(uint32_t)
     );
 
@@ -118,7 +119,7 @@ void platform_draw(void) {
 
     SDL_RenderTexture(
         renderer,
-        render_buffer_texture,
+        render_buffer,
         NULL,
         &display_rect
     );
@@ -131,21 +132,7 @@ bool platform_handle_event(event_t* event) {
         int width = event->graphics_resolution_change.width;
         int height = event->graphics_resolution_change.height;
 
-        sdl_pixels_resize(width, height);
-
-        SDL_DestroyTexture(render_buffer_texture);
-
-        render_buffer_texture = SDL_CreateTexture(
-            renderer,
-            SDL_PIXELFORMAT_RGBA32,
-            SDL_TEXTUREACCESS_STREAMING,
-            width,
-            height
-        );
-
-        if (!render_buffer_texture) {
-            log_fatal("Error creating SDL frame buffer texture");
-        }
+        render_buffer_create(width, height);
 
         return true;
     }
@@ -202,30 +189,15 @@ static void sdl_init(void) {
         log_fatal("Error creating SDL renderer");
     }
 
-    sdl_pixels_resize(width, height);
-
-    // Create render buffer texture
-    render_buffer_texture = SDL_CreateTexture(
-        renderer,
-        SDL_PIXELFORMAT_RGBA32,
-        SDL_TEXTUREACCESS_STREAMING,
-        width,
-        height
-    );
-
-    SDL_SetTextureScaleMode(render_buffer_texture, SDL_SCALEMODE_PIXELART);
-
-    if (!render_buffer_texture) {
-        log_fatal("Error creating SDL frame buffer texture");
-    }
+    render_buffer_create(width, height);
 
     // Hide cursor by default
     SDL_HideCursor();
 }
 
 static void sdl_destroy(void) {
-    SDL_DestroyTexture(render_buffer_texture);
-    free(pixels);
+    SDL_DestroyTexture(render_buffer);
+    free(render_buffer_pixels);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
@@ -352,22 +324,6 @@ static void sdl_fix_frame_rate(void) {
     ticks_last_frame = SDL_GetTicks();
 }
 
-static void sdl_pixels_resize(int width, int height) {
-    if (sizeof(pixels) == width * height * sizeof(uint32_t)) return;
-
-    // Free if not NULL
-    if (pixels) {
-        free(pixels);
-        pixels = NULL;
-    }
-
-    pixels = calloc(width * height, sizeof(uint32_t));
-
-    if (!pixels) {
-        log_fatal("Error creating frame buffer.");
-    }
-}
-
 static void log_platform_info(void) {
     // Get SDL version info
     const int sdl_version = SDL_GetVersion();
@@ -389,4 +345,45 @@ static void log_platform_info(void) {
     );
 
     log_info(buffer);
+}
+
+static void render_buffer_create(int width, int height) {
+    if (render_buffer) {
+        float w;
+        float h;
+        SDL_GetTextureSize(render_buffer, &w, &h);
+
+        // If render buffer is already desired size, NOP
+        if ((int)w == width && (int)h == height) {
+            return;
+        }
+
+        // Otherwise clean up render buffer
+        SDL_DestroyTexture(render_buffer);
+    }
+
+    // Resize pixel buffer
+    size_t size = width * height * sizeof(uint32_t);
+    render_buffer_pixels = realloc(render_buffer_pixels, size);
+
+    if (!render_buffer_pixels) {
+        log_fatal("Error creating frame buffer.");
+    }
+
+    memset(render_buffer_pixels, 0, size);
+
+    // Create render texture
+    render_buffer = SDL_CreateTexture(
+        renderer,
+        SDL_PIXELFORMAT_RGBA32,
+        SDL_TEXTUREACCESS_STREAMING,
+        width,
+        height
+    );
+
+    SDL_SetTextureScaleMode(render_buffer, SDL_SCALEMODE_PIXELART);
+
+    if (!render_buffer) {
+        log_fatal("Error creating SDL frame buffer texture");
+    }
 }
