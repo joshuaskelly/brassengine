@@ -148,10 +148,10 @@ static void init_lua_vm(void) {
     sprintf(
         buffer,
         "package.path = \""
-        "./%s/lua_modules/share/lua/%s/?.lua;"
-        "./%s/lua_modules/share/lua/%s/?/init.lua;"
-        "./%s/?.lua;"
-        "./%s/?/init.lua"
+        "%s/lua_modules/share/lua/%s/?.lua;"
+        "%s/lua_modules/share/lua/%s/?/init.lua;"
+        "%s/?.lua;"
+        "%s/?/init.lua"
         "\"",
         assets_directory,
         version,
