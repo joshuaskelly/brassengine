@@ -240,7 +240,13 @@ void mesh_renderer_render(mesh_renderer_t* renderer, mesh_mesh_t* mesh, mfloat_t
     mfloat3_t* normals = (mfloat3_t*)mesh->normals;
 
     if (!uvs) {
-        memset(uvs, 0, sizeof(mfloat2_t) * mesh->triangle_count * 2);
+        log_error("Missing uvs");
+        return;
+    }
+
+    if (!normals) {
+        log_error("Missing normals");
+        return;
     }
 
     // Create triangles
@@ -332,7 +338,7 @@ void mesh_renderer_render(mesh_renderer_t* renderer, mesh_mesh_t* mesh, mfloat_t
         float f = -vec3_dot(triangle->normal, light);
         f = clamp(f, 0, 1);
         triangle->shade = remap(0.0f, 1.0f, 0, 15, f);
-        triangle->color = triangle->shade;
+        //triangle->color = triangle->shade;
     }
 
     // Projection transformation
