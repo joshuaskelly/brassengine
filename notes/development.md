@@ -11,6 +11,13 @@ Platforms using SDL have a min required version of 2.26.0
 3. Run brass
 4. Run `gprof ./build/bin/brass > out.text` to get profile info
 
+## Profiling (MacOS)
+
+1. Make debug build
+2. Run `xcrun xctrace record --template "Time Profiler" --output my.trace --launch -- ./build/bin/brass ../toyengine-demos/mesh`
+3. open my.trace
+4. Add additional runs to trace `xcrun xctrace record --append-run --output mesh.trace --launch -- ./build/bin/brass ../toyengine-demos/mesh`
+
 ## Finding Memory Leaks (MacOS)
 1. Make debug build
 2. `$ leaks -quiet --atExit -- ./build/bin/brass path/to/assets`

@@ -37,6 +37,12 @@
 - [x] Fix web build. Lua isn't linking?
 - [ ] ~~Array struct.~~
 
+## Mesh Renderer
+- [x] Initial implementation
+- [ ] Perspective correct texture mapping
+- [ ] Depth buffer
+- [ ] Lighting
+
 ## Raycaster Renderer
 - [ ] Improved demo assets
 - [ ] Support vertical offsets for camera.

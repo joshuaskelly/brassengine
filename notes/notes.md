@@ -38,3 +38,11 @@
 
 - Audio conversion with FFMPEG
   - `ffmpeg -i input.mp3 -vn -acodec pcm_u8 -ar 11025 -ac 1 output.wav`
+
+## Mesh Rendering
+
+### Performance
+- Special case pixel get/set? They are slow due to texture boundary guards.
+- Pull UV to ST conversion out of loop.
+- Remove alpha beta gamma multiplication in favor of additions. Simliar to how w0, w1, w2 are handled.
+- Switch texture pixel access to unsigned integers to simplify boundary checks?
