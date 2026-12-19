@@ -38,7 +38,7 @@ mfloat_t* luaL_checkmatrix2(lua_State* L, int index) {
     return *handle;
 }
 
-int lua_newmatrix2(lua_State* L, float m11, float m21, float m12, float m22) {
+int lua_newmatrix2(lua_State* L, float m11, float m12, float m21, float m22) {
     mfloat_t** handle = (mfloat_t**)lua_newuserdata(L, sizeof(mfloat_t*));
     mfloat_t* m0 = (mfloat_t*)malloc(sizeof(mfloat_t) * MAT2_SIZE);
     m0[0] = m11;
@@ -91,8 +91,8 @@ static int modules_matrix2_gc(lua_State* L) {
  */
 
 /** @tfield number m11 */
-/** @tfield number m21 */
 /** @tfield number m12 */
+/** @tfield number m21 */
 /** @tfield number m22 */
 
 /**
@@ -235,20 +235,20 @@ static int modules_matrix2_scale(lua_State* L) {
  * Returns a new matrix2
  * @function new
  * @tparam ?number m11
- * @tparam ?number m21
  * @tparam ?number m12
+ * @tparam ?number m21
  * @tparam ?number m22
  * @treturn matrix2
  */
 static int modules_matrix2_new(lua_State* L) {
     float m11 = (float)luaL_optnumber(L, 1, 0);
-    float m21 = (float)luaL_optnumber(L, 2, 0);
-    float m12 = (float)luaL_optnumber(L, 3, 0);
+    float m12 = (float)luaL_optnumber(L, 2, 0);
+    float m21 = (float)luaL_optnumber(L, 3, 0);
     float m22 = (float)luaL_optnumber(L, 4, 0);
 
     lua_settop(L, 0);
 
-    lua_newmatrix2(L, m11, m21, m12, m22);
+    lua_newmatrix2(L, m11, m12, m21, m22);
 
     return 1;
 }
@@ -482,7 +482,7 @@ static int modules_matrix2_meta_newindex(lua_State* L) {
 static int modules_matrix2_meta_tostring(lua_State* L) {
     mfloat_t* matrix = luaL_checkmatrix2(L, 1);
 
-    const char* format = "matrix2(m11=%g, m21=%g, m12=%g, m22=%g)";
+    const char* format = "matrix2(m11=%g, m12=%g, m21=%g, m22=%g)";
     const int max_float_length = 9;
     const int max_buffer_length = (strlen(format)) + max_float_length * 4;
     char buffer[max_buffer_length];
@@ -493,8 +493,8 @@ static int modules_matrix2_meta_tostring(lua_State* L) {
         max_buffer_length,
         format,
         matrix[0],
-        matrix[1],
         matrix[2],
+        matrix[1],
         matrix[3]
     );
 
@@ -510,8 +510,8 @@ static int modules_matrix2_meta_tostring(lua_State* L) {
 
 static const char* modules_matrix2_fields[] = {
     "m11",
-    "m21",
     "m12",
+    "m21",
     "m22",
     NULL
 };
