@@ -46,15 +46,15 @@ jobs:
     - name: Setup MSYS2
       uses: msys2/setup-msys2@v2
       with:
-        msystem: MINGW64
+        msystem: UCRT64
         update: true
         install: >-
           git
           make
-          mingw-w64-x86_64-gcc
-          mingw-w64-x86_64-pkg-config
-          mingw-w64-x86_64-sdl3
-          mingw-w64-x86_64-sdl3-mixer
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-pkg-config
+          mingw-w64-ucrt-x86_64-sdl3
+          mingw-w64-ucrt-x86_64-sdl3-mixer
     - name: Setup env
       run: echo "engine_ver=brassengine-windows64-sdl3-${{ github.ref_name }}" | sed -e "s/\//-/g" >> "$GITHUB_ENV"
     - name: Checkout repository
@@ -83,7 +83,7 @@ jobs:
     - name: Copy demos
       run: cp -r demos ./dist/${{ env.engine_ver }}
     - name: Copy dlls
-      run: cp /mingw64/bin/SDL3.dll /mingw64/bin/SDL3_mixer.dll /mingw64/bin/libwinpthread-1.dll ./dist/${{ env.engine_ver }}
+      run: cp /ucrt64/bin/SDL3.dll /ucrt64/bin/SDL3_mixer.dll /ucrt64/bin/libwinpthread-1.dll /ucrt64/bin/libiconv-2.dll ./dist/${{ env.engine_ver }}
     - name: Copy docs
       run: cp -r docs ./dist/${{ env.engine_ver }}
     - name: Package artifacts
