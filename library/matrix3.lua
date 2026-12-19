@@ -5,13 +5,13 @@ local matrix3 = {}
 
 --- @class matrix3
 --- @field m11 number
---- @field m21 number
---- @field m31 number
 --- @field m12 number
---- @field m22 number
---- @field m32 number
 --- @field m13 number
+--- @field m21 number
+--- @field m22 number
 --- @field m23 number
+--- @field m31 number
+--- @field m32 number
 --- @field m33 number
 matrix3.matrix3 = {}
 
@@ -49,16 +49,16 @@ function matrix3.matrix3:scale(x, y, z) end
 
 --- Returns a new matrix3
 --- @param m11 number? 
---- @param m21 number? 
---- @param m31 number? 
 --- @param m12 number? 
---- @param m22 number? 
---- @param m32 number? 
 --- @param m13 number? 
+--- @param m21 number? 
+--- @param m22 number? 
 --- @param m23 number? 
+--- @param m31 number? 
+--- @param m32 number? 
 --- @param m33 number? 
 --- @return matrix3 
-function matrix3.new(m11, m21, m31, m12, m22, m32, m13, m23, m33) end
+function matrix3.new(m11, m12, m13, m21, m22, m23, m31, m32, m33) end
 
 --- Returns a matrix with all elements set to zero.
 --- @return matrix3 
