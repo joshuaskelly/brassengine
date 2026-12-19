@@ -83,7 +83,7 @@ jobs:
     - name: Copy demos
       run: cp -r demos ./dist/${{ env.engine_ver }}
     - name: Copy dlls
-      run: cp /ucrt64/bin/SDL3.dll /ucrt64/bin/SDL3_mixer.dll /ucrt64/bin/libwinpthread-1.dll ./dist/${{ env.engine_ver }}
+      run: cp /ucrt64/bin/SDL3.dll /ucrt64/bin/SDL3_mixer.dll /ucrt64/bin/libwinpthread-1.dll /ucrt64/bin/libiconv-2.dll ./dist/${{ env.engine_ver }}
     - name: Copy docs
       run: cp -r docs ./dist/${{ env.engine_ver }}
     - name: Package artifacts
