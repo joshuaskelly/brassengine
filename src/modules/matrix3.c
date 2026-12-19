@@ -39,7 +39,7 @@ mfloat_t* luaL_checkmatrix3(lua_State* L, int index) {
     return *handle;
 }
 
-int lua_newmatrix3(lua_State* L, float m11, float m21, float m31, float m12, float m22, float m32, float m13, float m23, float m33) {
+int lua_newmatrix3(lua_State* L, float m11, float m12, float m13, float m21, float m22, float m23, float m31, float m32, float m33) {
     mfloat_t** handle = (mfloat_t**)lua_newuserdata(L, sizeof(mfloat_t*));
     mfloat_t* m0 = (mfloat_t*)malloc(sizeof(mfloat_t) * MAT3_SIZE);
     m0[0] = m11;
@@ -102,13 +102,13 @@ static int modules_matrix3_gc(lua_State* L) {
  */
 
 /** @tfield number m11 */
-/** @tfield number m21 */
-/** @tfield number m31 */
 /** @tfield number m12 */
-/** @tfield number m22 */
-/** @tfield number m32 */
 /** @tfield number m13 */
+/** @tfield number m21 */
+/** @tfield number m22 */
 /** @tfield number m23 */
+/** @tfield number m31 */
+/** @tfield number m32 */
 /** @tfield number m33 */
 
 /**
@@ -253,30 +253,30 @@ static int modules_matrix3_scale(lua_State* L) {
  * Returns a new matrix3
  * @function new
  * @tparam ?number m11
- * @tparam ?number m21
- * @tparam ?number m31
  * @tparam ?number m12
- * @tparam ?number m22
- * @tparam ?number m32
  * @tparam ?number m13
+ * @tparam ?number m21
+ * @tparam ?number m22
  * @tparam ?number m23
+ * @tparam ?number m31
+ * @tparam ?number m32
  * @tparam ?number m33
  * @treturn matrix3
  */
 static int modules_matrix3_new(lua_State* L) {
     float m11 = (float)luaL_optnumber(L, 1, 0);
-    float m21 = (float)luaL_optnumber(L, 2, 0);
-    float m31 = (float)luaL_optnumber(L, 3, 0);
-    float m12 = (float)luaL_optnumber(L, 4, 0);
+    float m12 = (float)luaL_optnumber(L, 2, 0);
+    float m13 = (float)luaL_optnumber(L, 3, 0);
+    float m21 = (float)luaL_optnumber(L, 4, 0);
     float m22 = (float)luaL_optnumber(L, 5, 0);
-    float m32 = (float)luaL_optnumber(L, 6, 0);
-    float m13 = (float)luaL_optnumber(L, 7, 0);
-    float m23 = (float)luaL_optnumber(L, 8, 0);
+    float m23 = (float)luaL_optnumber(L, 6, 0);
+    float m31 = (float)luaL_optnumber(L, 7, 0);
+    float m32 = (float)luaL_optnumber(L, 8, 0);
     float m33 = (float)luaL_optnumber(L, 9, 0);
 
     lua_settop(L, 0);
 
-    lua_newmatrix3(L, m11, m21, m31, m12, m22, m32, m13, m23, m33);
+    lua_newmatrix3(L, m11, m12, m13, m21, m22, m23, m31, m32, m33);
 
     return 1;
 }
@@ -616,7 +616,7 @@ static int modules_matrix3_meta_newindex(lua_State* L) {
 static int modules_matrix3_meta_tostring(lua_State* L) {
     mfloat_t* matrix = luaL_checkmatrix3(L, 1);
 
-    const char* format = "matrix3(m11=%g, m21=%g, m31=%g, m12=%g, m22=%g, m32=%g, m13=%g, m23=%g, m33=%g)";
+    const char* format = "matrix3(m11=%g, m12=%g, m13=%g, m21=%g, m22=%g, m23=%g, m31=%g, m32=%g, m33=%g)";
     const int max_float_length = 9;
     const int max_buffer_length = (strlen(format)) + max_float_length * 9;
     char buffer[max_buffer_length];
@@ -627,13 +627,13 @@ static int modules_matrix3_meta_tostring(lua_State* L) {
         max_buffer_length,
         format,
         matrix[0],
-        matrix[1],
-        matrix[2],
         matrix[3],
-        matrix[4],
-        matrix[5],
         matrix[6],
+        matrix[1],
+        matrix[4],
         matrix[7],
+        matrix[2],
+        matrix[5],
         matrix[8]
     );
 
@@ -649,13 +649,13 @@ static int modules_matrix3_meta_tostring(lua_State* L) {
 
 static const char* modules_matrix3_fields[] = {
     "m11",
-    "m21",
-    "m31",
     "m12",
-    "m22",
-    "m32",
     "m13",
+    "m21",
+    "m22",
     "m23",
+    "m31",
+    "m32",
     "m33",
     NULL
 };
